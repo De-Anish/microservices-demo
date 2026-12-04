@@ -57,6 +57,9 @@ jobs:
           - service: shippingservice
             context: src/shippingservice
             dockerfile: src/shippingservice/Dockerfile
+          - service: shoppingassistantservice
+            context: src/shoppingassistantservice
+            dockerfile: src/shoppingassistantservice/Dockerfile
 
     steps:
       - name: Check out source
