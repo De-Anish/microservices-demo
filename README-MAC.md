@@ -32,6 +32,8 @@ kubectl --context docker-desktop port-forward service/frontend 8080:80
 
 Then open <http://localhost:8080>. Keep the port-forward command running while using the site.
 
+The synthetic load generator is scaled to zero by default. On an 8 GB local Docker Desktop cluster, its continuous traffic can overwhelm backend pods and cause storefront errors. To run the load test intentionally, use `./scripts/mac-local.sh load`; scale it back down with `kubectl --context docker-desktop scale deployment/loadgenerator --replicas=0`.
+
 ## Stop and remove the demo
 
 ```sh
