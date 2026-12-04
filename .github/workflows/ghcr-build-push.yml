@@ -1,0 +1,83 @@
+name: Build and publish Online Boutique images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - ".github/workflows/ghcr-build-push.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-push:
+    name: Build ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - service: adservice
+            context: src/adservice
+            dockerfile: src/adservice/Dockerfile
+          - service: cartservice
+            context: src/cartservice/src
+            dockerfile: src/cartservice/src/Dockerfile
+          - service: checkoutservice
+            context: src/checkoutservice
+            dockerfile: src/checkoutservice/Dockerfile
+          - service: currencyservice
+            context: src/currencyservice
+            dockerfile: src/currencyservice/Dockerfile
+          - service: emailservice
+            context: src/emailservice
+            dockerfile: src/emailservice/Dockerfile
+          - service: frontend
+            context: src/frontend
+            dockerfile: src/frontend/Dockerfile
+          - service: loadgenerator
+            context: src/loadgenerator
+            dockerfile: src/loadgenerator/Dockerfile
+          - service: paymentservice
+            context: src/paymentservice
+            dockerfile: src/paymentservice/Dockerfile
+          - service: productcatalogservice
+            context: src/productcatalogservice
+            dockerfile: src/productcatalogservice/Dockerfile
+          - service: recommendationservice
+            context: src/recommendationservice
+            dockerfile: src/recommendationservice/Dockerfile
+          - service: shippingservice
+            context: src/shippingservice
+            dockerfile: src/shippingservice/Dockerfile
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Sign in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and publish image
+        env:
+          SERVICE: ${{ matrix.service }}
+          BUILD_CONTEXT: ${{ matrix.context }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/${SERVICE}"
+          docker buildx build \
+            --platform linux/amd64 \
+            --file "$DOCKERFILE" \
+            --tag "$image:latest" \
+            --tag "$image:$GITHUB_SHA" \
+            --push \
+            "$BUILD_CONTEXT"
